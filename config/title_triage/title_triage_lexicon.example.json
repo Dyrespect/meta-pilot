@@ -1,0 +1,45 @@
+{
+  "_readme": [
+    "标题级确定性分诊词库（示例）。真实词库属于作者的研究资产，不随仓库分发。",
+    "用法：复制本文件为 config/title_triage/title_triage_lexicon.json，按自己的研究领域补全四类模式。",
+    "也可以用环境变量 TITLE_TRIAGE_LEXICON_PATH 指到别处。",
+    "文件缺失时，app/tools.py 会回退到代码里的通用研究设计默认词表（DEFAULT_TITLE_TRIAGE_* ），程序不会崩，但召回/precision 会比调过的词库差。",
+    "四类模式都是 Python re 正则（大小写不敏感），中文可以直接写字面量。",
+    "设计原则：precision 优先——只有同时出现『干预动作 + 研究设计信号』才判定为干预类研究，避免把综述里提到干预的文章误判成原始研究。",
+    "改完跑 python scripts/validate_title_triage_lexicon.py 做一致性校验。"
+  ],
+  "version": "example",
+  "notes": "Replace with your own lexicon. Each list below only ships 3-5 sample entries.",
+
+  "review_protocol_patterns": [
+    "\\bmeta[- ]analys\\w*\\b",
+    "\\bsystematic review\\b",
+    "\\bscoping review\\b",
+    "\\bstudy protocol\\b",
+    "系统综述"
+  ],
+
+  "intervention_design_patterns": [
+    "\\brandomi[sz]ed controlled trial\\b",
+    "\\brct\\b",
+    "\\bquasi[- ]experimental\\b",
+    "随机对照试验",
+    "准实验"
+  ],
+
+  "intervention_action_patterns": [
+    "\\bintervention\\b",
+    "\\btherapy\\b",
+    "\\btraining\\b",
+    "干预",
+    "训练"
+  ],
+
+  "observational_patterns": [
+    "\\bcross[- ]sectional\\b",
+    "\\bcohort\\b",
+    "\\bcase[- ]control\\b",
+    "横断面",
+    "队列"
+  ]
+}

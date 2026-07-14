@@ -1,0 +1,2231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>镜谱 MetaPilot - Meta 选题可行性引擎</title>
+  <style>
+    :root {
+      --bg-0: #f8f9fb;
+      --bg-1: #f0f2f5;
+      --bg-2: #e8ecf1;
+      --panel: rgba(255, 255, 255, 0.75);
+      --panel-strong: rgba(255, 255, 255, 0.9);
+      --line: rgba(0, 0, 0, 0.08);
+      --line-strong: rgba(0, 151, 178, 0.3);
+      --text: #1a1a2e;
+      --text-dim: #64748b;
+      --text-soft: #475569;
+      --cyan: #0097B2;
+      --mint: #009C6A;
+      --orange: #D95300;
+      --red: #ef4444;
+      --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --trans: 0.22s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #f8f9fb;
+      color: var(--text);
+      font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image:
+        linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at center, #000 52%, transparent 100%);
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 290px minmax(620px, 1fr) 0;
+      gap: 14px;
+      padding: 14px;
+      position: relative;
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.75));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .session-sidebar {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .session-sidebar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -1px;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(180deg, transparent, rgba(0, 151, 178, 0.15), transparent);
+      pointer-events: none;
+    }
+
+    .brand-wrap {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.3px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-sub {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+
+    .session-tools {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 8px;
+    }
+
+    .search-input,
+    .field-input,
+    .field-select,
+    .text-input,
+    .group-textarea {
+      width: 100%;
+      border: 1px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color var(--trans), box-shadow var(--trans);
+    }
+
+    .search-input,
+    .field-input,
+    .field-select {
+      height: 38px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+
+    .text-input,
+    .group-textarea {
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    .search-input:focus,
+    .field-input:focus,
+    .field-select:focus,
+    .text-input:focus,
+    .group-textarea:focus {
+      border-color: #0097B2;
+      box-shadow: 0 0 0 3px rgba(0, 151, 178, 0.15);
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform var(--trans), box-shadow var(--trans), opacity var(--trans), background var(--trans);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-ghost,
+    .btn-soft {
+      background: rgba(241, 245, 249, 0.8);
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      border-radius: var(--radius-sm);
+      height: 38px;
+      padding: 0 12px;
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: rgba(226, 232, 240, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      height: 40px;
+      border-radius: 12px;
+      padding: 0 16px;
+      background: linear-gradient(120deg, #0097B2, #009C6A);
+      color: white;
+      box-shadow: 0 4px 16px rgba(0, 151, 178, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(0, 151, 178, 0.35);
+    }
+
+    .btn-secondary {
+      height: 40px;
+      border-radius: 12px;
+      padding: 0 16px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .session-list {
+      padding: 10px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .session-card {
+      border: 1px solid #e8ecf1;
+      background: white;
+      border-radius: 12px;
+      padding: 10px;
+      transition: border-color var(--trans), background var(--trans), box-shadow var(--trans);
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .session-card:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .session-card.active {
+      border-color: #0097B2;
+      box-shadow: 0 0 0 1px rgba(0, 151, 178, 0.2) inset, 0 4px 12px rgba(0, 151, 178, 0.1);
+      background: linear-gradient(120deg, rgba(0, 151, 178, 0.04), rgba(0, 156, 106, 0.03));
+    }
+
+    .session-title {
+      font-size: 13px;
+      color: #1e293b;
+      line-height: 1.4;
+      word-break: break-word;
+      font-weight: 600;
+    }
+
+    .session-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    .session-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      background: #f1f5f9;
+      letter-spacing: 0.3px;
+    }
+
+    .tag.go {
+      border-color: #009C6A;
+      color: #009C6A;
+      background: rgba(0, 156, 106, 0.08);
+    }
+
+    .tag.revise-go,
+    .tag.revise {
+      border-color: #D95300;
+      color: #D95300;
+      background: rgba(217, 83, 0, 0.08);
+    }
+
+    .tag.no-go {
+      border-color: #ef4444;
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .main-area {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 12px;
+    }
+
+    .main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: linear-gradient(120deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.85));
+    }
+
+    .title-box {
+      min-width: 0;
+      display: grid;
+      gap: 5px;
+    }
+
+    .session-title-main {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.25px;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 620px;
+    }
+
+    .title-sub {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #64748b;
+    }
+
+    .badge.run {
+      border-color: #009C6A;
+      color: #009C6A;
+      background: rgba(0, 156, 106, 0.08);
+      animation: pulse 1.6s infinite;
+    }
+
+    .badge.warn {
+      border-color: #D95300;
+      color: #D95300;
+      background: rgba(217, 83, 0, 0.08);
+    }
+
+    .badge.error {
+      border-color: #ef4444;
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 156, 106, 0.3); }
+      70% { box-shadow: 0 0 0 12px rgba(0, 156, 106, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 156, 106, 0); }
+    }
+
+    .stage-panel {
+      padding: 12px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(248, 250, 252, 0.75));
+      display: grid;
+      gap: 10px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #334155;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+
+    .stage-track {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stage-card {
+      border: 1px solid #e8ecf1;
+      background: white;
+      border-radius: 12px;
+      padding: 9px 8px 10px;
+      min-height: 78px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 6px;
+      transition: border-color var(--trans), box-shadow var(--trans), background var(--trans);
+    }
+
+    .stage-card.pending {
+      opacity: 0.68;
+    }
+
+    .stage-card.running {
+      border-color: #009C6A;
+      box-shadow: 0 0 0 1px rgba(0, 156, 106, 0.15) inset, 0 4px 12px rgba(0, 156, 106, 0.08);
+      background: linear-gradient(160deg, rgba(0, 156, 106, 0.04), white);
+    }
+
+    .stage-card.completed {
+      border-color: #0097B2;
+      box-shadow: 0 0 0 1px rgba(0, 151, 178, 0.15) inset;
+      background: linear-gradient(160deg, rgba(0, 151, 178, 0.04), white);
+    }
+
+    .stage-card.failed {
+      border-color: #D95300;
+      box-shadow: 0 0 0 1px rgba(217, 83, 0, 0.15) inset;
+      background: linear-gradient(160deg, rgba(217, 83, 0, 0.04), white);
+    }
+
+    .stage-name {
+      font-size: 12px;
+      color: #1e293b;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .stage-status {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .stage-message {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.35;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .stage-log {
+      border: 1px solid #e8ecf1;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #64748b;
+      max-height: 88px;
+      overflow: auto;
+      line-height: 1.45;
+    }
+
+    .stage-log-line + .stage-log-line {
+      margin-top: 4px;
+    }
+
+    .content-panel {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr auto auto;
+      gap: 10px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.8));
+      padding: 12px;
+    }
+
+    .message-list {
+      overflow: auto;
+      min-height: 0;
+      display: grid;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .message-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-bubble {
+      max-width: min(860px, 86%);
+      border-radius: 14px;
+      border: 1px solid #e8ecf1;
+      background: white;
+      padding: 10px 12px;
+      color: #334155;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message-row.user .message-bubble {
+      border-color: #0097B2;
+      background: linear-gradient(120deg, rgba(0, 151, 178, 0.08), rgba(0, 156, 106, 0.05));
+      color: #1e293b;
+    }
+
+    .report-card {
+      width: min(920px, 100%);
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      overflow: hidden;
+    }
+
+    .report-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e8ecf1;
+      background: linear-gradient(120deg, #f8fafc, #f1f5f9);
+    }
+
+    .report-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .report-body {
+      padding: 11px 12px 13px;
+    }
+
+    .report-pre {
+      margin: 0;
+      color: #475569;
+      font-family: "IBM Plex Sans", "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .report-meta {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .meta-pill {
+      font-size: 11px;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .upload-panel {
+      border: 1px solid #e8ecf1;
+      border-radius: 12px;
+      background: #fafbfc;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .upload-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .upload-head-left {
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .check-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #64748b;
+      user-select: none;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 6px;
+      max-height: 146px;
+      overflow: auto;
+    }
+
+    .file-card {
+      border: 1px solid #e8ecf1;
+      border-radius: 10px;
+      background: white;
+      padding: 8px 9px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .file-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: #1e293b;
+    }
+
+    .file-name {
+      font-weight: 700;
+      max-width: 78%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-status {
+      font-size: 11px;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #f8fafc;
+    }
+
+    .file-status.failed {
+      color: #ef4444;
+      border-color: #fca5a5;
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    .file-summary {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .composer {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: white;
+      padding: 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .composer-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .composer-note {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .config-drawer {
+      width: 0;
+      overflow: hidden;
+      opacity: 0;
+      border-radius: var(--radius-lg);
+      border: 1px solid transparent;
+      pointer-events: none;
+      transition: width 0.26s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .config-drawer.open {
+      width: 348px;
+      opacity: 1;
+      pointer-events: auto;
+      border-color: var(--line);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95));
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .drawer-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .drawer-sec {
+      border: 1px solid #e8ecf1;
+      border-radius: 12px;
+      background: #fafbfc;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .drawer-sec-title {
+      font-size: 12px;
+      color: #1e293b;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-item {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: #64748b;
+      letter-spacing: 0.2px;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .kv-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .kv-key {
+      color: #94a3b8;
+    }
+
+    .kv-value {
+      color: #334155;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .run-list {
+      display: grid;
+      gap: 6px;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    .run-card {
+      border: 1px solid #e8ecf1;
+      border-radius: 10px;
+      background: #fafbfc;
+      padding: 8px;
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .run-name {
+      font-weight: 700;
+      color: #1e293b;
+      word-break: break-word;
+    }
+
+    .run-path {
+      color: #94a3b8;
+      word-break: break-word;
+      font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 11px;
+    }
+
+    .details {
+      border: 1px solid #e8ecf1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fafbfc;
+    }
+
+    .details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 9px 10px;
+      font-size: 12px;
+      color: #334155;
+      user-select: none;
+      font-weight: 700;
+      border-bottom: 1px solid transparent;
+    }
+
+    .details[open] summary {
+      border-bottom-color: #e8ecf1;
+      background: #f1f5f9;
+    }
+
+    .details-content {
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .helper {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .empty {
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      background: #fafbfc;
+    }
+
+    .top-mobile-btns {
+      display: none;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .mobile-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--trans);
+      z-index: 30;
+    }
+
+    .mobile-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-host {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      gap: 8px;
+      z-index: 99;
+      max-width: min(360px, calc(100vw - 28px));
+    }
+
+    .toast {
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      color: #334155;
+      padding: 10px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      animation: toastIn 0.25s ease;
+    }
+
+    .toast.error {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    @keyframes toastIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      border: 0;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    @media (max-width: 1360px) {
+      .app-shell {
+        grid-template-columns: 270px 1fr 0;
+      }
+
+      .session-title-main {
+        max-width: 480px;
+      }
+
+      .stage-track {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .session-sidebar {
+        position: fixed;
+        left: 14px;
+        top: 14px;
+        bottom: 14px;
+        width: min(88vw, 320px);
+        z-index: 40;
+        transform: translateX(-108%);
+        transition: transform var(--trans);
+      }
+
+      .session-sidebar.open {
+        transform: translateX(0);
+      }
+
+      .config-drawer {
+        position: fixed;
+        right: 14px;
+        top: 14px;
+        bottom: 14px;
+        max-width: min(90vw, 360px);
+        z-index: 42;
+        transform: translateX(108%);
+        transition: transform var(--trans), opacity var(--trans);
+        width: min(90vw, 360px);
+      }
+
+      .config-drawer.open {
+        transform: translateX(0);
+      }
+
+      .top-mobile-btns {
+        display: inline-flex;
+      }
+
+      .session-title-main {
+        max-width: 54vw;
+      }
+
+      .stage-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .main-header {
+        padding: 10px;
+      }
+
+      .session-title-main {
+        font-size: 16px;
+        max-width: 100%;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .composer-actions {
+        align-items: stretch;
+      }
+
+      .composer-actions-right {
+        width: 100%;
+      }
+
+      .composer-actions-right .btn-secondary,
+      .composer-actions-right .btn-primary {
+        flex: 1;
+      }
+
+      .stage-track {
+        grid-template-columns: 1fr;
+      }
+
+      .message-bubble,
+      .report-card {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sessionSidebar" class="session-sidebar glass">
+      <div class="brand-wrap">
+        <h1 class="brand-title">镜谱 MetaPilot</h1>
+        <p class="brand-sub">Meta 选题可行性引擎</p>
+        <div style="margin-top:10px;display:flex;justify-content:center">
+          <svg viewBox="0 0 100 100" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mbGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#F1F5F9"/>
+              </linearGradient>
+              <radialGradient id="mbBlush" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FF8DA1" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#FF8DA1" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect x="10" y="15" width="80" height="70" rx="35" fill="url(#mbGrad)" stroke="#CBD5E1" stroke-width="3"/>
+            <ellipse cx="22" cy="55" rx="8" ry="5" fill="url(#mbBlush)"/>
+            <ellipse cx="78" cy="55" rx="8" ry="5" fill="url(#mbBlush)"/>
+            <ellipse cx="33" cy="44" rx="7" ry="11" fill="#0097B2"/>
+            <ellipse cx="67" cy="44" rx="7" ry="11" fill="#0097B2"/>
+            <circle cx="31" cy="39" r="2.5" fill="white"/>
+            <circle cx="35" cy="48" r="1.5" fill="white"/>
+            <circle cx="65" cy="39" r="2.5" fill="white"/>
+            <circle cx="69" cy="48" r="1.5" fill="white"/>
+            <path d="M 45 54 Q 50 58 55 54" fill="none" stroke="#0097B2" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="session-tools">
+        <label class="sr-only" for="sessionSearch">搜索会话标题</label>
+        <input id="sessionSearch" class="search-input" placeholder="搜索会话标题" />
+        <button id="newSessionBtn" class="btn-soft" type="button">+ 新建会话</button>
+      </div>
+      <div id="sessionList" class="session-list"></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="main-header">
+        <div class="title-box">
+          <h2 id="mainTitle" class="session-title-main">新选题会话</h2>
+          <div id="mainSub" class="title-sub">保持上下文继续讨论，或基于补充条件再检索。</div>
+        </div>
+        <div class="header-actions">
+          <span id="modeEtaBadge" class="badge">Standard 3-6分钟</span>
+          <span id="runBadge" class="badge">待命</span>
+          <button id="renameSessionBtn" class="btn-ghost" type="button">重命名</button>
+          <button id="toggleConfigBtn" class="btn-ghost" type="button">配置</button>
+          <div class="top-mobile-btns">
+            <button id="toggleSessionBtn" class="btn-ghost" type="button">会话</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="stage-panel">
+        <div class="panel-title">
+          <span>流程可视化（淡色实时）</span>
+          <span id="stageHint" class="badge">等待触发</span>
+        </div>
+        <div id="stageTrack" class="stage-track"></div>
+        <div id="stageLog" class="stage-log"></div>
+      </section>
+
+      <section class="content-panel">
+        <div id="messageList" class="message-list"></div>
+
+        <section class="upload-panel">
+          <div class="upload-head">
+            <span class="upload-head-left">研究附件</span>
+            <span id="uploadStatusLabel" class="badge">待命</span>
+          </div>
+          <div class="upload-actions">
+            <input id="fileInput" type="file" multiple class="sr-only" />
+            <button id="uploadBtn" class="btn-soft" type="button">上传文件</button>
+            <label class="check-line">
+              <input id="uploadImageSwitch" type="checkbox" />
+              本次上传启用图片理解
+            </label>
+          </div>
+          <div id="fileList" class="file-list"></div>
+        </section>
+
+        <section class="composer">
+          <textarea id="messageInput" class="text-input" placeholder="输入你的选题或补充条件（例如：限定小学人群，排除仅横断研究）"></textarea>
+          <div class="composer-actions">
+            <div class="composer-note">同一会话会保留上下文，可继续讨论后再检索。</div>
+            <div class="composer-actions-right">
+              <button id="discussBtn" class="btn-secondary" type="button">继续讨论</button>
+              <button id="rerunBtn" class="btn-primary" type="button">再检索</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <aside id="configDrawer" class="config-drawer">
+      <div class="drawer-head">
+        <span>配置与运行</span>
+        <button id="closeConfigBtn" class="btn-ghost" type="button">收起</button>
+      </div>
+      <div class="drawer-body">
+        <section class="drawer-sec">
+          <div class="drawer-sec-title">运行参数</div>
+          <div class="field-grid">
+            <div class="field-item">
+              <label class="field-label" for="fromYearInput">from_year</label>
+              <input id="fromYearInput" class="field-input" type="number" min="1900" max="2100" />
+            </div>
+            <div class="field-item">
+              <label class="field-label" for="topNInput">top_n</label>
+              <input id="topNInput" class="field-input" type="number" min="20" max="300" />
+            </div>
+          </div>
+          <div class="field-item">
+            <label class="field-label" for="analysisModeSelect">analysis_mode</label>
+            <select id="analysisModeSelect" class="field-select"></select>
+          </div>
+          <div class="helper">这些值会持久化到浏览器本地，下一次运行默认沿用。</div>
+        </section>
+
+        <section class="drawer-sec">
+          <div class="drawer-sec-title">上下文策略</div>
+          <label class="check-line">
+            <input id="useContextSwitch" type="checkbox" />
+            再检索时合并上轮主题
+          </label>
+          <label class="check-line">
+            <input id="includeUploadedSwitch" type="checkbox" />
+            讨论时带入附件摘要
+          </label>
+          <label class="check-line">
+            <input id="includeImageCtxSwitch" type="checkbox" />
+            允许附件图片摘要进入上下文
+          </label>
+        </section>
+
+        <section class="drawer-sec">
+          <div class="drawer-sec-title">总控开关（前端）</div>
+          <label class="check-line">
+            <input id="masterUploadSwitch" type="checkbox" />
+            启用文件上传处理
+          </label>
+          <label class="check-line">
+            <input id="masterImageSwitch" type="checkbox" />
+            启用图片理解请求
+          </label>
+          <div class="helper">当你担心进程卡住时，可以先在这里关闭；也受后端 feature flag 约束。</div>
+        </section>
+
+        <section class="drawer-sec">
+          <div class="drawer-sec-title">系统状态</div>
+          <div id="healthInfo" class="kv-list"></div>
+        </section>
+
+        <section class="drawer-sec">
+          <div class="drawer-sec-title">最近运行</div>
+          <button id="refreshRunsBtn" class="btn-soft" type="button">刷新最近运行</button>
+          <div id="runsList" class="run-list"></div>
+        </section>
+
+        <details class="details">
+          <summary>快速结构化运行</summary>
+          <div class="details-content">
+            <div class="helper">每行一个关键词组，同义词用 `|` 分隔，至少两行。</div>
+            <textarea id="groupTextarea" class="group-textarea" placeholder="校园霸凌|校园欺凌|school bullying&#10;旁观者|防御者|bystander|defender&#10;小学生|primary school|children"></textarea>
+            <button id="runProbeBtn" class="btn-primary" type="button">直接跑 V2 Probe</button>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <div id="mobileBackdrop" class="mobile-backdrop"></div>
+  <div id="toastHost" class="toast-host"></div>
+
+  <script>
+    (() => {
+      const STAGE_ORDER = ["输入解析", "宽检索", "收紧检索", "去噪", "Meta重叠", "摘要抽取", "报告生成"];
+      const STORAGE_KEY = "metapilot.v2.config";
+
+      const state = {
+        health: null,
+        sessions: [],
+        currentSessionId: "",
+        currentSession: null,
+        messages: [],
+        files: [],
+        recentRuns: [],
+        running: false,
+        runAction: "",
+        stageMap: {},
+        stageLogs: [],
+        drawerOpen: false,
+        sidebarOpen: false,
+        config: {
+          from_year: 2010,
+          top_n: 150,
+          analysis_mode: "standard",
+          use_context: true,
+          include_uploaded_context: true,
+          include_image_context: false,
+          master_upload_enabled: true,
+          master_image_enabled: true
+        }
+      };
+
+      const el = {};
+
+      function escapeHtml(input) {
+        return String(input ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDate(value) {
+        if (!value) return "未知时间";
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return String(value);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function prettySize(bytes) {
+        const n = Number(bytes || 0);
+        if (!n) return "0 B";
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function normalizeDecision(raw) {
+        const v = String(raw || "").trim();
+        if (!v) return "";
+        const low = v.toLowerCase();
+        if (low === "go") return "Go";
+        if (low === "revise-go" || low === "revise") return "Revise-Go";
+        if (low === "no-go") return "No-Go";
+        return v;
+      }
+
+      function modeLabel(modeId) {
+        const id = String(modeId || "").toLowerCase();
+        if (id === "lite") return "Lite";
+        if (id === "deep") return "Deep";
+        return "Standard";
+      }
+
+      function getModeEta(modeId) {
+        const modes = (state.health && Array.isArray(state.health.available_modes)) ? state.health.available_modes : [];
+        const hit = modes.find((m) => String(m.id || "").toLowerCase() === String(modeId || "").toLowerCase());
+        if (hit && hit.eta_hint) return hit.eta_hint;
+        if (String(modeId || "").toLowerCase() === "lite") return "1-2分钟";
+        if (String(modeId || "").toLowerCase() === "deep") return "8-15分钟";
+        return "3-6分钟";
+      }
+
+      function decisionFromReport(text) {
+        const match = String(text || "").match(/结论[\s\S]*?\n-\s*(Go|Revise-Go|No-Go|Revise)\b/i);
+        if (!match) return "";
+        return normalizeDecision(match[1]);
+      }
+
+      function loadLocalConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.config = {
+              ...state.config,
+              ...parsed
+            };
+          }
+        } catch (err) {
+          console.warn("load config failed", err);
+        }
+      }
+
+      function saveLocalConfig() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
+        } catch (err) {
+          console.warn("save config failed", err);
+        }
+      }
+
+      async function apiGet(url) {
+        const resp = await fetch(url, { method: "GET" });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const detail = (data && data.detail) ? data.detail : `HTTP ${resp.status}`;
+          throw new Error(String(detail));
+        }
+        return data;
+      }
+
+      async function apiPost(url, body) {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body || {})
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const detail = (data && data.detail) ? data.detail : `HTTP ${resp.status}`;
+          throw new Error(String(detail));
+        }
+        return data;
+      }
+
+      function setDrawerOpen(open) {
+        state.drawerOpen = !!open;
+        el.configDrawer.classList.toggle("open", state.drawerOpen);
+        refreshBackdrop();
+      }
+
+      function setSidebarOpen(open) {
+        state.sidebarOpen = !!open;
+        el.sessionSidebar.classList.toggle("open", state.sidebarOpen);
+        refreshBackdrop();
+      }
+
+      function refreshBackdrop() {
+        const mobile = window.matchMedia("(max-width: 1024px)").matches;
+        const show = mobile && (state.sidebarOpen || state.drawerOpen);
+        el.mobileBackdrop.classList.toggle("show", show);
+      }
+
+      function showToast(message, type = "") {
+        const node = document.createElement("div");
+        node.className = `toast${type ? ` ${type}` : ""}`;
+        node.textContent = String(message || "");
+        el.toastHost.appendChild(node);
+        window.setTimeout(() => {
+          node.style.opacity = "0";
+          node.style.transform = "translateY(6px)";
+          window.setTimeout(() => node.remove(), 220);
+        }, 2800);
+      }
+
+      async function loadHealth() {
+        const data = await apiGet("/api/health");
+        state.health = data;
+
+        if (!state.config.from_year) state.config.from_year = Number(data.default_from_year || 2010);
+        if (!state.config.top_n) state.config.top_n = Number(data.default_top_n || 150);
+        if (!state.config.analysis_mode) state.config.analysis_mode = String(data.default_analysis_mode || "standard");
+
+        renderModeOptions();
+        renderHealth();
+      }
+
+      async function loadSessions() {
+        const data = await apiGet("/api/sessions");
+        state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+        if (!state.currentSessionId && state.sessions.length > 0) {
+          state.currentSessionId = state.sessions[0].session_id;
+        }
+        renderSessionList();
+      }
+
+      async function createSession(initialTitle = "") {
+        const data = await apiPost("/api/sessions/new", { title: initialTitle });
+        const session = data.session || {};
+        if (session.session_id) {
+          state.currentSessionId = session.session_id;
+        }
+        await loadSessions();
+        await loadCurrentSession();
+      }
+
+      async function loadCurrentSession() {
+        if (!state.currentSessionId) return;
+        const data = await apiGet(`/api/sessions/${encodeURIComponent(state.currentSessionId)}`);
+        state.currentSession = data.session || null;
+        state.messages = Array.isArray(data.messages) ? data.messages : [];
+        state.files = Array.isArray(data.files) ? data.files : [];
+        renderCurrentSession();
+        renderMessages();
+        renderFiles();
+        renderSessionList();
+      }
+
+      async function renameCurrentSession() {
+        if (!state.currentSessionId) return;
+        const current = (state.currentSession && state.currentSession.title) || "";
+        const next = window.prompt("输入新的会话标题", current || "");
+        if (!next) return;
+        await apiPost(`/api/sessions/${encodeURIComponent(state.currentSessionId)}/rename`, { title: next });
+        await loadSessions();
+        await loadCurrentSession();
+      }
+
+      async function refreshRuns() {
+        const data = await apiGet("/api/runs?limit=12");
+        state.recentRuns = Array.isArray(data.runs) ? data.runs : [];
+        renderRuns();
+      }
+
+      function renderModeOptions() {
+        const modes = (state.health && Array.isArray(state.health.available_modes))
+          ? state.health.available_modes
+          : [
+            { id: "lite", label: "Lite", eta_hint: "1-2分钟" },
+            { id: "standard", label: "Standard", eta_hint: "3-6分钟" },
+            { id: "deep", label: "Deep", eta_hint: "8-15分钟" }
+          ];
+        el.analysisModeSelect.innerHTML = "";
+        modes.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = String(m.id || "standard");
+          opt.textContent = `${m.label || m.id} (${m.eta_hint || ""})`;
+          el.analysisModeSelect.appendChild(opt);
+        });
+      }
+
+      function renderHealth() {
+        const h = state.health || {};
+        const entries = [
+          ["model", h.model || "N/A"],
+          ["wire_api", h.wire_api || "N/A"],
+          ["reasoning", h.reasoning_effort || "N/A"],
+          ["base", h.base_url || "N/A"],
+          ["api_key", h.has_api_key ? "已配置" : "缺失"],
+          ["backend_file_upload", h.feature_file_upload_enabled ? "true" : "false"],
+          ["backend_image_understanding", h.feature_image_understanding_enabled ? "true" : "false"],
+          ["max_upload_mb", h.max_upload_mb ?? "N/A"]
+        ];
+        el.healthInfo.innerHTML = entries
+          .map(([k, v]) => `<div class="kv-line"><span class="kv-key">${escapeHtml(k)}</span><span class="kv-value">${escapeHtml(v)}</span></div>`)
+          .join("");
+      }
+
+      function renderSessionList() {
+        const keyword = String(el.sessionSearch.value || "").trim().toLowerCase();
+        const list = keyword
+          ? state.sessions.filter((s) => String(s.title || "").toLowerCase().includes(keyword))
+          : state.sessions;
+
+        if (!list.length) {
+          el.sessionList.innerHTML = `<div class="empty">暂无会话，点击「+ 新建会话」开始。</div>`;
+          return;
+        }
+
+        el.sessionList.innerHTML = list.map((s) => {
+          const sid = String(s.session_id || "");
+          const active = sid === state.currentSessionId ? "active" : "";
+          const decision = normalizeDecision(s.last_decision || "");
+          const decisionClass = decision ? decision.toLowerCase().replace(/\s+/g, "-") : "";
+          const mode = modeLabel(s.last_mode || state.config.analysis_mode);
+          const title = s.title || "未命名会话";
+          return `
+            <article class="session-card ${active}" data-session-id="${escapeHtml(sid)}">
+              <div class="session-title">${escapeHtml(title)}</div>
+              <div class="session-tags">
+                ${decision ? `<span class="tag ${escapeHtml(decisionClass)}">${escapeHtml(decision)}</span>` : `<span class="tag">待评估</span>`}
+                <span class="tag">${escapeHtml(mode)}</span>
+                <span class="tag">消息 ${Number(s.message_count || 0)}</span>
+              </div>
+              <div class="session-meta">
+                <span>${escapeHtml(formatDate(s.updated_at))}</span>
+                <span>附件 ${Number(s.file_count || 0)}</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        el.sessionList.querySelectorAll(".session-card").forEach((node) => {
+          node.addEventListener("click", async () => {
+            const sid = String(node.getAttribute("data-session-id") || "");
+            if (!sid || sid === state.currentSessionId) return;
+            if (state.running) {
+              showToast("当前有任务在运行，请稍后切换。", "error");
+              return;
+            }
+            state.currentSessionId = sid;
+            await loadCurrentSession();
+            setSidebarOpen(false);
+          });
+        });
+      }
+
+      function renderCurrentSession() {
+        const title = (state.currentSession && state.currentSession.title) || "新选题会话";
+        el.mainTitle.textContent = title;
+        const mode = modeLabel(state.config.analysis_mode);
+        const eta = getModeEta(state.config.analysis_mode);
+        el.modeEtaBadge.textContent = `${mode} ${eta}`;
+        el.mainSub.textContent = state.running
+          ? (state.runAction === "discuss" ? "讨论中：正在基于当前上下文回答。" : "检索中：正在执行多阶段评估。")
+          : "保持上下文继续讨论，或基于补充条件再检索。";
+      }
+
+      function resetStageState(action) {
+        state.runAction = action;
+        state.stageMap = {};
+        state.stageLogs = [];
+        const order = action === "discuss" ? ["讨论"] : STAGE_ORDER;
+        order.forEach((name) => {
+          state.stageMap[name] = {
+            stage: name,
+            status: "pending",
+            message: "待开始"
+          };
+        });
+        renderStages();
+      }
+
+      function applyStageEvent(ev) {
+        const stage = String(ev.stage || "").trim() || "未知阶段";
+        const status = String(ev.status || "running");
+        const message = String(ev.message || "");
+        if (!state.stageMap[stage]) {
+          state.stageMap[stage] = { stage, status: "pending", message: "" };
+        }
+        state.stageMap[stage].status = status;
+        state.stageMap[stage].message = message;
+        const line = `${formatDate(new Date().toISOString())} | ${stage} | ${status} | ${message}`;
+        state.stageLogs.push(line);
+        if (state.stageLogs.length > 32) {
+          state.stageLogs = state.stageLogs.slice(-32);
+        }
+        renderStages();
+      }
+
+      function renderStages() {
+        const order = state.runAction === "discuss"
+          ? ["讨论", ...Object.keys(state.stageMap).filter((x) => x !== "讨论")]
+          : [...STAGE_ORDER, ...Object.keys(state.stageMap).filter((x) => !STAGE_ORDER.includes(x))];
+        const uniqueOrder = order.filter((name, idx) => order.indexOf(name) === idx);
+
+        const cards = uniqueOrder
+          .filter((name) => state.stageMap[name])
+          .map((name) => {
+            const item = state.stageMap[name];
+            const status = String(item.status || "pending");
+            const statusText = status === "completed" ? "完成" : status === "running" ? "进行中" : status === "failed" ? "失败" : "待开始";
+            return `
+              <article class="stage-card ${escapeHtml(status)}">
+                <div class="stage-name">${escapeHtml(name)}</div>
+                <div class="stage-status">${escapeHtml(statusText)}</div>
+                <div class="stage-message">${escapeHtml(item.message || "等待更新")}</div>
+              </article>
+            `;
+          }).join("");
+        el.stageTrack.innerHTML = cards || `<div class="empty">等待触发流程。</div>`;
+
+        const logs = state.stageLogs.slice(-8);
+        if (!logs.length) {
+          el.stageLog.innerHTML = `<div class="stage-log-line">暂无阶段日志。</div>`;
+        } else {
+          el.stageLog.innerHTML = logs.map((line) => `<div class="stage-log-line">${escapeHtml(line)}</div>`).join("");
+        }
+
+        let hintText = "等待触发";
+        let hintClass = "badge";
+        if (state.running && state.runAction === "rerun") {
+          hintText = "检索进行中";
+          hintClass = "badge run";
+        } else if (state.running && state.runAction === "discuss") {
+          hintText = "讨论进行中";
+          hintClass = "badge run";
+        } else if (!state.running && Object.values(state.stageMap).some((x) => x.status === "failed")) {
+          hintText = "有失败阶段";
+          hintClass = "badge warn";
+        } else if (!state.running && Object.keys(state.stageMap).length) {
+          hintText = "最近流程";
+          hintClass = "badge";
+        }
+        el.stageHint.className = hintClass;
+        el.stageHint.textContent = hintText;
+      }
+
+      function renderMessageContent(message) {
+        const content = String(message.content || "");
+        const role = String(message.role || "");
+        const kind = String(message.kind || "chat");
+
+        if (role === "assistant" && (kind === "report" || content.includes("截至") || content.includes("结论"))) {
+          const decision = normalizeDecision(decisionFromReport(content));
+          const decisionClass = decision ? decision.toLowerCase().replace(/\s+/g, "-") : "";
+          const reportPathMatch = content.match(/深度报告：\s*(.+)$/m);
+          const reportPath = reportPathMatch ? reportPathMatch[1].trim() : "";
+          const pills = [];
+          if (decision) {
+            pills.push(`<span class="meta-pill ${escapeHtml(decisionClass)}">结论 ${escapeHtml(decision)}</span>`);
+          }
+          if (reportPath) {
+            pills.push(`<span class="meta-pill">report ${escapeHtml(reportPath)}</span>`);
+          }
+          return `
+            <article class="report-card">
+              <div class="report-head">
+                <div class="report-title">${kind === "report" ? "评估报告" : "分析回复"}</div>
+                ${decision ? `<span class="tag ${escapeHtml(decisionClass)}">${escapeHtml(decision)}</span>` : ""}
+              </div>
+              <div class="report-body">
+                <pre class="report-pre">${escapeHtml(content)}</pre>
+                ${pills.length ? `<div class="report-meta">${pills.join("")}</div>` : ""}
+              </div>
+            </article>
+          `;
+        }
+
+        return `<div class="message-bubble">${escapeHtml(content)}</div>`;
+      }
+
+      function renderMessages() {
+        if (!state.messages.length) {
+          el.messageList.innerHTML = `<div class="empty">这里会显示会话讨论和评估报告。先输入一个主题开始。</div>`;
+          return;
+        }
+        el.messageList.innerHTML = state.messages.map((m) => {
+          const role = String(m.role || "");
+          const cls = role === "user" ? "user" : "assistant";
+          return `<div class="message-row ${cls}">${renderMessageContent(m)}</div>`;
+        }).join("");
+        el.messageList.scrollTop = el.messageList.scrollHeight;
+      }
+
+      function renderFiles() {
+        if (!state.files.length) {
+          el.fileList.innerHTML = `<div class="empty">暂无附件。可上传 PDF / DOCX / CSV / 图片用于讨论上下文。</div>`;
+          return;
+        }
+        el.fileList.innerHTML = state.files.map((f) => {
+          const status = String(f.status || "uploaded");
+          const statusLabel = status === "uploading" ? "上传中" : status === "failed" ? "失败" : "已上传";
+          const summary = f.summary || f.preview || f.error || "";
+          return `
+            <article class="file-card">
+              <div class="file-top">
+                <span class="file-name" title="${escapeHtml(f.filename || "")}">${escapeHtml(f.filename || "unnamed")}</span>
+                <span class="file-status ${status === "failed" ? "failed" : ""}">${escapeHtml(statusLabel)}</span>
+              </div>
+              <div class="file-summary">类型 ${escapeHtml(f.kind || "unknown")} · 大小 ${escapeHtml(prettySize(f.size_bytes))}${f.path ? ` · ${escapeHtml(f.path)}` : ""}</div>
+              ${summary ? `<div class="file-summary">${escapeHtml(summary)}</div>` : ""}
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderRuns() {
+        if (!state.recentRuns.length) {
+          el.runsList.innerHTML = `<div class="empty">暂无最近运行记录。</div>`;
+          return;
+        }
+        el.runsList.innerHTML = state.recentRuns.map((r) => `
+          <article class="run-card">
+            <div class="run-name">${escapeHtml(r.run || "")}</div>
+            <div>${escapeHtml(formatDate(r.updated_at))}</div>
+            <div class="run-path">${escapeHtml(r.summary || "")}</div>
+          </article>
+        `).join("");
+      }
+
+      function applyConfigToUI() {
+        el.fromYearInput.value = String(state.config.from_year ?? 2010);
+        el.topNInput.value = String(state.config.top_n ?? 150);
+        el.analysisModeSelect.value = String(state.config.analysis_mode || "standard");
+        el.useContextSwitch.checked = !!state.config.use_context;
+        el.includeUploadedSwitch.checked = !!state.config.include_uploaded_context;
+        el.includeImageCtxSwitch.checked = !!state.config.include_image_context;
+        el.masterUploadSwitch.checked = !!state.config.master_upload_enabled;
+        el.masterImageSwitch.checked = !!state.config.master_image_enabled;
+        syncUploadControls();
+      }
+
+      function syncUploadControls() {
+        const backendUpload = !!(state.health && state.health.feature_file_upload_enabled);
+        const backendImage = !!(state.health && state.health.feature_image_understanding_enabled);
+        const localUpload = !!state.config.master_upload_enabled;
+        const localImage = !!state.config.master_image_enabled;
+
+        const uploadEnabled = backendUpload && localUpload;
+        const imageEnabled = backendImage && localImage;
+
+        el.uploadBtn.disabled = !uploadEnabled || state.running;
+        el.uploadImageSwitch.disabled = !uploadEnabled || !imageEnabled || state.running;
+        el.uploadImageSwitch.checked = el.uploadImageSwitch.checked && imageEnabled;
+
+        if (!backendUpload) {
+          el.uploadStatusLabel.className = "badge warn";
+          el.uploadStatusLabel.textContent = "后端上传关闭";
+        } else if (!localUpload) {
+          el.uploadStatusLabel.className = "badge warn";
+          el.uploadStatusLabel.textContent = "前端上传总控关闭";
+        } else if (!backendImage || !localImage) {
+          el.uploadStatusLabel.className = "badge";
+          el.uploadStatusLabel.textContent = "可上传（图片理解关闭）";
+        } else {
+          el.uploadStatusLabel.className = "badge";
+          el.uploadStatusLabel.textContent = "可上传";
+        }
+      }
+
+      function setRunning(running, action = "") {
+        state.running = !!running;
+        if (action) state.runAction = action;
+        el.discussBtn.disabled = state.running;
+        el.rerunBtn.disabled = state.running;
+        el.newSessionBtn.disabled = state.running;
+        el.renameSessionBtn.disabled = state.running;
+        el.runProbeBtn.disabled = state.running;
+        el.runBadge.className = state.running ? "badge run" : "badge";
+        el.runBadge.textContent = state.running
+          ? (state.runAction === "discuss" ? "讨论中" : "检索中")
+          : "待命";
+        syncUploadControls();
+        renderCurrentSession();
+      }
+
+      function appendLocalMessage(role, content, kind = "chat") {
+        state.messages.push({
+          role,
+          content,
+          kind,
+          created_at: new Date().toISOString()
+        });
+        renderMessages();
+      }
+
+      async function runStream(action) {
+        if (state.running) return;
+        let message = String(el.messageInput.value || "").trim();
+        if (!message && action === "rerun") {
+          message = "请基于当前上下文重跑并更新报告。";
+        }
+        if (!message) {
+          showToast("请输入讨论内容或补充条件。", "error");
+          return;
+        }
+
+        if (!state.currentSessionId) {
+          await createSession("");
+        }
+
+        appendLocalMessage("user", message, action === "rerun" ? "rerun_request" : "chat");
+        el.messageInput.value = "";
+
+        resetStageState(action);
+        setRunning(true, action);
+        if (window.matchMedia("(max-width: 1024px)").matches) {
+          setDrawerOpen(false);
+          setSidebarOpen(false);
+        }
+
+        try {
+          const payload = {
+            session_id: state.currentSessionId,
+            message,
+            action,
+            from_year: Number(state.config.from_year || 2010),
+            top_n: Number(state.config.top_n || 150),
+            analysis_mode: String(state.config.analysis_mode || "standard"),
+            use_context: !!state.config.use_context,
+            include_uploaded_context: !!state.config.include_uploaded_context,
+            include_image_context: !!state.config.include_image_context && !!state.config.master_image_enabled
+          };
+
+          const resp = await fetch("/api/chat_stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!resp.ok || !resp.body) {
+            throw new Error(`stream failed: HTTP ${resp.status}`);
+          }
+
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let buffer = "";
+          let finalHandled = false;
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line) continue;
+              let event;
+              try {
+                event = JSON.parse(line);
+              } catch (_err) {
+                continue;
+              }
+
+              if (event.type === "session") {
+                const sid = String(event.session_id || "");
+                if (sid && sid !== state.currentSessionId) {
+                  state.currentSessionId = sid;
+                }
+                continue;
+              }
+
+              if (event.type === "stage") {
+                applyStageEvent(event);
+                continue;
+              }
+
+              if (event.type === "error") {
+                const errMsg = String(event.message || "执行失败");
+                appendLocalMessage("assistant", `执行出错：${errMsg}`, "chat");
+                showToast(errMsg, "error");
+                finalHandled = true;
+                continue;
+              }
+
+              if (event.type === "final") {
+                const reply = String(event.reply || "");
+                const mode = String((event.result && event.result.mode) || "");
+                const kind = mode === "rerun" ? "report" : "chat";
+                appendLocalMessage("assistant", reply, kind);
+                if (mode === "rerun") {
+                  const result = event.result || {};
+                  const decision = normalizeDecision((result.decision || {}).label || decisionFromReport(reply));
+                  const reportPath = String(result.report_path || "");
+                  if (state.currentSession) {
+                    state.currentSession.last_decision = decision;
+                    state.currentSession.last_report_path = reportPath;
+                    state.currentSession.last_mode = state.config.analysis_mode;
+                  }
+                }
+                finalHandled = true;
+                continue;
+              }
+            }
+          }
+
+          if (!finalHandled) {
+            showToast("流式任务结束，但未收到 final 事件。", "error");
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          appendLocalMessage("assistant", `执行出错：${msg}`, "chat");
+          showToast(msg, "error");
+        } finally {
+          setRunning(false);
+          await loadSessions();
+          await loadCurrentSession();
+        }
+      }
+
+      function parseTopicGroupsFromText(raw) {
+        const lines = String(raw || "")
+          .split(/\r?\n/g)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        const groups = lines
+          .map((line) => line.split(/[|｜]/g).map((x) => x.trim()).filter(Boolean))
+          .filter((arr) => arr.length > 0);
+        if (groups.length < 2) {
+          throw new Error("至少需要 2 行关键词组。");
+        }
+        return groups;
+      }
+
+      async function runStructuredProbe() {
+        if (state.running) return;
+        const text = String(el.groupTextarea.value || "").trim();
+        if (!text) {
+          showToast("请先输入关键词组。", "error");
+          return;
+        }
+
+        let topicGroups = [];
+        try {
+          topicGroups = parseTopicGroupsFromText(text);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : String(err), "error");
+          return;
+        }
+
+        setRunning(true, "rerun");
+        resetStageState("rerun");
+        applyStageEvent({ stage: "输入解析", status: "running", message: "解析结构化关键词组" });
+
+        try {
+          const data = await apiPost("/api/probe", {
+            topic_groups: topicGroups,
+            from_year: Number(state.config.from_year || 2010),
+            top_n: Number(state.config.top_n || 150),
+            tag: "manual_probe"
+          });
+          applyStageEvent({ stage: "报告生成", status: "completed", message: "结构化探测完成" });
+
+          if (!data.ok) {
+            throw new Error(data.error || "probe failed");
+          }
+
+          const m = data.metrics || {};
+          const pub = m.pubmed || {};
+          const epm = m.europepmc || {};
+          const report = [
+            `截至 ${new Date().toISOString().slice(0, 10)}，已完成一轮结构化 V2 Probe。`,
+            "",
+            "核心数量（PubMed + EuropePMC）",
+            `- PubMed：${pub.broad ?? "N/A"} / ${pub.meta ?? "N/A"} / ${pub.intervention ?? "N/A"}`,
+            `- EuropePMC：${epm.broad ?? "N/A"} / ${epm.meta ?? "N/A"} / ${epm.intervention ?? "N/A"}`,
+            `- 去重后候选：${m.dedup_unique ?? 0}`,
+            `- 严格匹配候选：${m.strict_count ?? 0}`,
+            "",
+            "结果文件",
+            `- ${data.files?.summary || ""}`,
+            `- ${data.files?.counts || ""}`,
+            `- ${data.files?.strict_candidates || ""}`
+          ].join("\n");
+
+          appendLocalMessage("assistant", report, "report");
+          await refreshRuns();
+          showToast("结构化探测完成。");
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          appendLocalMessage("assistant", `结构化探测失败：${msg}`, "chat");
+          showToast(msg, "error");
+        } finally {
+          setRunning(false);
+          await loadSessions();
+          if (state.currentSessionId) {
+            await loadCurrentSession();
+          }
+        }
+      }
+
+      async function handleUploadFiles(files) {
+        if (!files || !files.length) return;
+
+        const backendUpload = !!(state.health && state.health.feature_file_upload_enabled);
+        if (!backendUpload || !state.config.master_upload_enabled) {
+          showToast("上传处理已关闭，请在配置中开启总控。", "error");
+          return;
+        }
+
+        if (!state.currentSessionId) {
+          await createSession("");
+        }
+
+        for (const file of files) {
+          const temp = {
+            file_id: `temp-${Date.now()}-${Math.random()}`,
+            filename: file.name,
+            kind: "uploading",
+            size_bytes: file.size,
+            summary: "上传中...",
+            status: "uploading"
+          };
+          state.files.unshift(temp);
+          renderFiles();
+
+          const fd = new FormData();
+          fd.append("session_id", state.currentSessionId);
+          fd.append("file", file);
+          const enableImage = !!el.uploadImageSwitch.checked && !!state.config.master_image_enabled;
+          fd.append("enable_image_understanding", enableImage ? "true" : "false");
+
+          try {
+            const resp = await fetch("/api/upload", {
+              method: "POST",
+              body: fd
+            });
+            const data = await resp.json().catch(() => ({}));
+
+            state.files = state.files.filter((x) => x.file_id !== temp.file_id);
+            if (!resp.ok || !data.ok) {
+              const err = (data && (data.message || data.error)) ? (data.message || data.error) : `HTTP ${resp.status}`;
+              state.files.unshift({
+                file_id: temp.file_id,
+                filename: file.name,
+                kind: "upload",
+                size_bytes: file.size,
+                summary: `上传失败：${err}`,
+                status: "failed"
+              });
+              renderFiles();
+              showToast(`上传失败：${file.name}`, "error");
+              continue;
+            }
+
+            const item = data.file || {};
+            item.status = "uploaded";
+            state.files.unshift(item);
+            renderFiles();
+            showToast(`已上传：${file.name}`);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            state.files = state.files.filter((x) => x.file_id !== temp.file_id);
+            state.files.unshift({
+              file_id: temp.file_id,
+              filename: file.name,
+              kind: "upload",
+              size_bytes: file.size,
+              summary: `上传异常：${msg}`,
+              status: "failed"
+            });
+            renderFiles();
+            showToast(`上传异常：${file.name}`, "error");
+          }
+        }
+
+        await loadSessions();
+        await loadCurrentSession();
+      }
+
+      function bindEvents() {
+        el.sessionSearch.addEventListener("input", renderSessionList);
+        el.newSessionBtn.addEventListener("click", () => createSession(""));
+        el.renameSessionBtn.addEventListener("click", () => renameCurrentSession().catch((err) => {
+          showToast(err instanceof Error ? err.message : String(err), "error");
+        }));
+
+        el.toggleConfigBtn.addEventListener("click", () => setDrawerOpen(!state.drawerOpen));
+        el.closeConfigBtn.addEventListener("click", () => setDrawerOpen(false));
+        el.toggleSessionBtn.addEventListener("click", () => setSidebarOpen(!state.sidebarOpen));
+        el.mobileBackdrop.addEventListener("click", () => {
+          setDrawerOpen(false);
+          setSidebarOpen(false);
+        });
+
+        el.discussBtn.addEventListener("click", () => runStream("discuss"));
+        el.rerunBtn.addEventListener("click", () => runStream("rerun"));
+
+        el.messageInput.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            runStream("rerun");
+          }
+        });
+
+        el.uploadBtn.addEventListener("click", () => {
+          if (el.uploadBtn.disabled) return;
+          el.fileInput.click();
+        });
+        el.fileInput.addEventListener("change", async () => {
+          const files = Array.from(el.fileInput.files || []);
+          el.fileInput.value = "";
+          await handleUploadFiles(files);
+        });
+
+        el.refreshRunsBtn.addEventListener("click", () => refreshRuns().catch((err) => {
+          showToast(err instanceof Error ? err.message : String(err), "error");
+        }));
+        el.runProbeBtn.addEventListener("click", () => runStructuredProbe());
+
+        const syncNumeric = () => {
+          state.config.from_year = Math.max(1900, Math.min(2100, Number(el.fromYearInput.value || 2010)));
+          state.config.top_n = Math.max(20, Math.min(300, Number(el.topNInput.value || 150)));
+          saveLocalConfig();
+          renderCurrentSession();
+        };
+        el.fromYearInput.addEventListener("change", syncNumeric);
+        el.topNInput.addEventListener("change", syncNumeric);
+
+        el.analysisModeSelect.addEventListener("change", () => {
+          state.config.analysis_mode = String(el.analysisModeSelect.value || "standard");
+          saveLocalConfig();
+          renderCurrentSession();
+        });
+        el.useContextSwitch.addEventListener("change", () => {
+          state.config.use_context = !!el.useContextSwitch.checked;
+          saveLocalConfig();
+        });
+        el.includeUploadedSwitch.addEventListener("change", () => {
+          state.config.include_uploaded_context = !!el.includeUploadedSwitch.checked;
+          saveLocalConfig();
+        });
+        el.includeImageCtxSwitch.addEventListener("change", () => {
+          state.config.include_image_context = !!el.includeImageCtxSwitch.checked;
+          saveLocalConfig();
+        });
+        el.masterUploadSwitch.addEventListener("change", () => {
+          state.config.master_upload_enabled = !!el.masterUploadSwitch.checked;
+          saveLocalConfig();
+          syncUploadControls();
+        });
+        el.masterImageSwitch.addEventListener("change", () => {
+          state.config.master_image_enabled = !!el.masterImageSwitch.checked;
+          saveLocalConfig();
+          syncUploadControls();
+        });
+
+        window.addEventListener("resize", () => {
+          refreshBackdrop();
+          if (!window.matchMedia("(max-width: 1024px)").matches) {
+            setSidebarOpen(false);
+          }
+        });
+      }
+
+      function initRefs() {
+        [
+          "sessionSidebar",
+          "sessionSearch",
+          "newSessionBtn",
+          "sessionList",
+          "mainTitle",
+          "mainSub",
+          "modeEtaBadge",
+          "runBadge",
+          "renameSessionBtn",
+          "toggleConfigBtn",
+          "toggleSessionBtn",
+          "stageHint",
+          "stageTrack",
+          "stageLog",
+          "messageList",
+          "fileInput",
+          "uploadBtn",
+          "uploadImageSwitch",
+          "uploadStatusLabel",
+          "fileList",
+          "messageInput",
+          "discussBtn",
+          "rerunBtn",
+          "configDrawer",
+          "closeConfigBtn",
+          "fromYearInput",
+          "topNInput",
+          "analysisModeSelect",
+          "useContextSwitch",
+          "includeUploadedSwitch",
+          "includeImageCtxSwitch",
+          "masterUploadSwitch",
+          "masterImageSwitch",
+          "healthInfo",
+          "refreshRunsBtn",
+          "runsList",
+          "groupTextarea",
+          "runProbeBtn",
+          "mobileBackdrop",
+          "toastHost"
+        ].forEach((id) => {
+          el[id] = document.getElementById(id);
+        });
+      }
+
+      async function bootstrap() {
+        loadLocalConfig();
+        initRefs();
+        bindEvents();
+        setDrawerOpen(false);
+        setSidebarOpen(false);
+        resetStageState("rerun");
+        renderMessages();
+        renderFiles();
+        renderRuns();
+
+        try {
+          await loadHealth();
+          applyConfigToUI();
+          await loadSessions();
+          if (!state.sessions.length) {
+            await createSession("");
+          } else {
+            await loadCurrentSession();
+          }
+          await refreshRuns();
+          renderCurrentSession();
+          showToast("V2 已加载。直接描述主题即可，Agent 会自动拆词并跑多库探测。");
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          showToast(`初始化失败：${msg}`, "error");
+          el.runBadge.className = "badge error";
+          el.runBadge.textContent = "初始化失败";
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", bootstrap);
+    })();
+  </script>
+</body>
+</html>

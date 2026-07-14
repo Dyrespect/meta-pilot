@@ -1,0 +1,59 @@
+# ---------- 凭据 ----------
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+build/
+venv/
+.venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# ---------- Node / 前端 ----------
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.next/
+.vite/
+*.tsbuildinfo
+
+# ---------- 运行产物 ----------
+outputs/
+output/
+*.log
+test-results/
+.playwright-cli/
+
+# ---------- 研究资产（不进公开仓） ----------
+# 真实筛选词库：仓库只带 *.example.json
+config/ai_signal/ai_signal_lexicon.json
+config/title_triage/title_triage_lexicon.json
+# 期刊分区映射：本地生成，约 50MB
+config/journal_mapping/*.csv
+config/journal_mapping/*.json
+config/journal_mapping/raw/
+# 文献筛选中间表 / 人工标注
+*_screening_master.csv
+meta/
+data/
+
+# ---------- 杂项 ----------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.zip
+*.xlsx

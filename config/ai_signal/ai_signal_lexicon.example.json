@@ -1,0 +1,30 @@
+{
+  "_readme": [
+    "主题信号词库（示例）。这里演示的是「这篇文献是否涉及 AI/对话智能体」这一类主题命中判断。",
+    "真实词库属于作者的研究资产，不随仓库分发。",
+    "用法：复制为 config/ai_signal/ai_signal_lexicon.json，或用环境变量 AI_SIGNAL_LEXICON_PATH 指到别处。",
+    "文件缺失时回退到 app/tools.py 里的 DEFAULT_AI_SIGNAL_* 默认词表，程序照常跑。",
+    "regex_patterns：Python re 正则（大小写不敏感），用来判断标题/摘要是否命中主题。",
+    "group_marker_hints：纯字符串（小写），用于检索式分组和检索词扩展时的对齐锚点，不走正则。",
+    "换研究主题时，把这两个列表整体替换成你自己领域的词就行，不用改 Python 代码。",
+    "改完跑 python scripts/validate_ai_signal_lexicon.py 做一致性校验。"
+  ],
+  "version": "example",
+  "notes": "Replace with your own lexicon. Only 5 sample entries per list.",
+
+  "regex_patterns": [
+    "\\bartificial intelligence\\b",
+    "\\bchatbot(s)?\\b",
+    "\\blarge language model(s)?\\b",
+    "\\bconversational agent(s)?\\b",
+    "大语言模型"
+  ],
+
+  "group_marker_hints": [
+    "artificial intelligence",
+    "chatbot",
+    "large language model",
+    "conversational agent",
+    "大语言模型"
+  ]
+}

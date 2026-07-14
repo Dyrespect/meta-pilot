@@ -1,0 +1,361 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 16px;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #0097B2;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+  --muted: #E2E8F0;
+  --muted-foreground: #64748B;
+  --accent: #009C6A;
+  --accent-foreground: #0F172A;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --destructive-muted: rgba(239, 68, 68, 0.08);
+  --destructive-border: rgba(239, 68, 68, 0.22);
+  --background-overlay: rgba(255, 255, 255, 0.5);
+  --border: #CBD5E1;
+  --input: transparent;
+  --input-background: #FFFFFF;
+  --switch-background: #CBD5E1;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: rgba(0, 151, 178, 0.3);
+  --chart-1: #0097B2;
+  --chart-2: #009C6A;
+  --chart-3: #D95300;
+  --chart-4: #6366F1;
+  --chart-5: #EC4899;
+  --radius: 0.75rem;
+  --sidebar: #F8FAFC;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #0097B2;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(0, 151, 178, 0.1);
+  --sidebar-accent-foreground: #0F172A;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: rgba(0, 151, 178, 0.3);
+
+  /* MetaPilot custom tokens */
+  --mp-cyan: #0097B2;
+  --mp-green: #009C6A;
+  --mp-deep-blue: #0B1020;
+  --mp-cold-gray: #1B233A;
+  --mp-orange: #D95300;
+  --mp-glass: rgba(255, 255, 255, 0.7);
+  --mp-glass-border: rgba(0, 151, 178, 0.2);
+  --mp-glass-glow: rgba(0, 151, 178, 0.08);
+
+  /* Mascot Explicit Tokens */
+  --mascot-body-top: #FFFFFF;
+  --mascot-body-bottom: #F1F5F9;
+  --mascot-stroke: #CBD5E1;
+}
+
+.dark {
+  --background: #0B1020;
+  --foreground: #E2E8F0;
+  --card: rgba(27, 35, 58, 0.6);
+  --card-foreground: #E2E8F0;
+  --popover: #131A2E;
+  --popover-foreground: #E2E8F0;
+  --primary: #00D5FF;
+  --primary-foreground: #0B1020;
+  --secondary: rgba(27, 35, 58, 0.8);
+  --secondary-foreground: #E2E8F0;
+  --muted: #1B233A;
+  --muted-foreground: #8892A8;
+  --accent: #00E7A0;
+  --accent-foreground: #0B1020;
+  --destructive: #FF8A3D;
+  --destructive-foreground: #0B1020;
+  --destructive-muted: rgba(255, 138, 61, 0.1);
+  --destructive-border: rgba(255, 138, 61, 0.2);
+  --background-overlay: rgba(0, 0, 0, 0.5);
+  --border: rgba(0, 213, 255, 0.12);
+  --input: transparent;
+  --input-background: rgba(27, 35, 58, 0.5);
+  --switch-background: #2A3450;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: rgba(0, 213, 255, 0.3);
+  --chart-1: #00D5FF;
+  --chart-2: #00E7A0;
+  --chart-3: #FF8A3D;
+  --chart-4: #6366F1;
+  --chart-5: #EC4899;
+  --radius: 0.75rem;
+  --sidebar: #0F1628;
+  --sidebar-foreground: #E2E8F0;
+  --sidebar-primary: #00D5FF;
+  --sidebar-primary-foreground: #0B1020;
+  --sidebar-accent: rgba(0, 213, 255, 0.08);
+  --sidebar-accent-foreground: #E2E8F0;
+  --sidebar-border: rgba(0, 213, 255, 0.1);
+  --sidebar-ring: rgba(0, 213, 255, 0.3);
+
+  /* MetaPilot custom tokens */
+  --mp-cyan: #00D5FF;
+  --mp-green: #00E7A0;
+  --mp-deep-blue: #0B1020;
+  --mp-cold-gray: #1B233A;
+  --mp-orange: #FF8A3D;
+  --mp-glass: rgba(27, 35, 58, 0.45);
+  --mp-glass-border: rgba(0, 213, 255, 0.15);
+  --mp-glass-glow: rgba(0, 213, 255, 0.06);
+
+  /* Mascot Explicit Tokens Dark Mode */
+  --mascot-body-top: #1E293B;
+  --mascot-body-bottom: #0F172A;
+  --mascot-stroke: rgba(0, 213, 255, 0.3);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-mp-cyan: var(--mp-cyan);
+  --color-mp-green: var(--mp-green);
+  --color-mp-deep-blue: var(--mp-deep-blue);
+  --color-mp-cold-gray: var(--mp-cold-gray);
+  --color-mp-orange: var(--mp-orange);
+  --color-mp-glass: var(--mp-glass);
+  --color-mp-glass-border: var(--mp-glass-border);
+  --color-mp-glass-glow: var(--mp-glass-glow);
+}
+
+.recharts-bar-rect.neutral {
+  fill: var(--mp-glass-border);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    font-size: var(--font-size);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  h4 {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  label {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  button {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  input {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.5;
+  }
+}
+
+/* 
+ * MetaBot Animations 
+ */
+
+/* Idle Ambient Float */
+@keyframes metabot-ambient-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.status-idle .meta-bot-svg {
+  animation: metabot-ambient-float 3.5s ease-in-out infinite;
+}
+
+/* Idle Blink */
+@keyframes metabot-blink {
+
+  0%,
+  96%,
+  100% {
+    transform: scaleY(1);
+    transform-origin: center;
+  }
+
+  98% {
+    transform: scaleY(0.1);
+    transform-origin: center;
+  }
+}
+
+.eye-base {
+  animation: metabot-blink 4s infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+/* Working Eyes (Side to side) */
+@keyframes metabot-search {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-4px);
+  }
+
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.eye-working {
+  animation: metabot-search 2s ease-in-out infinite;
+}
+
+/* Working floating dots */
+@keyframes metabot-dot-bounce {
+
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.3;
+  }
+
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.think-dot {
+  animation: metabot-dot-bounce 1.5s ease-in-out infinite;
+}
+
+.think-dot.d1 {
+  animation-delay: 0s;
+}
+
+.think-dot.d2 {
+  animation-delay: 0.2s;
+}
+
+.think-dot.d3 {
+  animation-delay: 0.4s;
+}
+
+/* Success gentle float */
+@keyframes metabot-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.status-success .meta-bot-svg {
+  animation: metabot-float 2s ease-in-out infinite;
+}
+
+/* Error subtle shake */
+@keyframes metabot-shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-1px) rotate(-1deg);
+  }
+
+  75% {
+    transform: translateX(1px) rotate(1deg);
+  }
+}
+
+.status-error .meta-bot-svg {
+  animation: metabot-shake 3s ease-in-out infinite;
+}
